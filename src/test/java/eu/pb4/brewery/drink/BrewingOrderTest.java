@@ -62,7 +62,7 @@ class BrewingOrderTest {
 
     @Test
     void distillThenAgeKeepsAllRunsAndWaitsForReveal() {
-        var type = register("cooking", "distillation", "aging");
+        var type = register("distillation", "aging");
         var barrel = barrel();
         var stack = mixture();
         assertTrue(DrinkUtils.canBeDistillated(stack));
@@ -105,7 +105,7 @@ class BrewingOrderTest {
 
     @Test
     void ageThenDistillKeepsAgeAndCannotGoBackwards() {
-        var type = register("cooking", "aging", "distillation");
+        var type = register("aging", "distillation");
         var barrel = barrel();
         var stack = mixture();
         assertFalse(DrinkUtils.canBeDistillated(stack));
@@ -135,7 +135,7 @@ class BrewingOrderTest {
 
     @Test
     void storedOutOfOrderContentsStayIntact() {
-        register("cooking", "distillation", "aging");
+        register("distillation", "aging");
         var stack = mixture();
         var barrel = barrel();
         // Saved inventories can contain items that no longer match a reloaded recipe's order.
@@ -166,7 +166,7 @@ class BrewingOrderTest {
 
     @Test
     void agingKeepsTheIdentifiedOrderedRecipe() {
-        var type = register("cooking", "distillation", "aging");
+        var type = register("distillation", "aging");
         var other = recipe();
         other.addProperty("base_quality_value", "20");
         BreweryInit.addDrink(Identifier.fromNamespaceAndPath("test", "other"), DrinkType.CODEC.parse(JsonOps.INSTANCE, other).getOrThrow());
@@ -179,7 +179,7 @@ class BrewingOrderTest {
 
     @Test
     void unfinishedDistilledDrinksCannotBeIngredients() {
-        register("cooking", "distillation", "aging");
+        register("distillation", "aging");
         var json = recipe();
         json.remove("barrel_definitions");
         json.remove("distillation_runs");
@@ -196,7 +196,7 @@ class BrewingOrderTest {
 
     @Test
     void bookShowsTheDeclaredOrderAndRunCount() {
-        register("cooking", "distillation", "aging");
+        register("distillation", "aging");
         BookOfBreweryItem.build(BreweryInit.DRINK_TYPES.entrySet(), 1, 1);
         var pages = BookOfBreweryItem.Gui.BOOKS.getFirst().get(DataComponents.WRITTEN_BOOK_CONTENT).getPages(false);
         var text = String.join("\n", pages.stream().map(page -> page.getString()).toList());
@@ -209,9 +209,9 @@ class BrewingOrderTest {
     @Test
     void rejectsInvalidOrders() {
         for (var order : List.of(
-                "[]", "[\"distillation\",\"cooking\",\"aging\"]", "[\"distillation\",\"aging\"]",
-                "[\"cooking\",\"aging\",\"aging\",\"distillation\"]", "[\"cooking\",\"aging\"]",
-                "[\"cooking\",\"distillation\"]", "[\"cooking\",\"fermentation\",\"aging\",\"distillation\"]")) {
+                "[]", "[\"cooking\",\"distillation\",\"aging\"]", "[\"distillation\",\"cooking\",\"aging\"]",
+                "[\"aging\",\"aging\",\"distillation\"]", "[\"aging\"]", "[\"distillation\"]",
+                "[\"fermentation\",\"aging\",\"distillation\"]")) {
             var json = recipe();
             json.add("brewing_order", JsonParser.parseString(order));
             assertTrue(DrinkType.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent(), order);
@@ -222,7 +222,7 @@ class BrewingOrderTest {
     void supportsRecipesWithOnlyOneOrNoPostCookingStep() {
         var json = recipe();
         json.remove("barrel_definitions");
-        json.add("brewing_order", JsonParser.parseString("[\"cooking\",\"distillation\"]"));
+        json.add("brewing_order", JsonParser.parseString("[\"distillation\"]"));
         var distillationOnly = DrinkType.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         BreweryInit.addDrink(DRINK, distillationOnly);
         var stack = DrinkUtils.distill(DrinkUtils.distill(mixture()));
@@ -230,14 +230,14 @@ class BrewingOrderTest {
 
         json.remove("distillation_runs");
         assertTrue(DrinkType.CODEC.parse(JsonOps.INSTANCE, json).error().isPresent());
-        json.add("brewing_order", JsonParser.parseString("[\"cooking\"]"));
+        json.remove("brewing_order");
         var cookingOnly = DrinkType.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         BreweryInit.addDrink(DRINK, cookingOnly);
         assertTrue(cookingOnly.isFinished(DrinkUtils.createDrink(DRINK, 0, 10, 0, Blocks.FIRE)));
 
         json = recipe();
         json.remove("distillation_runs");
-        json.add("brewing_order", JsonParser.parseString("[\"cooking\",\"aging\"]"));
+        json.add("brewing_order", JsonParser.parseString("[\"aging\"]"));
         var agingOnly = DrinkType.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
         BreweryInit.addDrink(DRINK, agingOnly);
         var barrel = barrel();
@@ -278,14 +278,14 @@ class BrewingOrderTest {
         assertEquals(data, BrewData.CODEC.parse(JsonOps.INSTANCE, BrewData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow()).getOrThrow());
         assertEquals(2, data.withAging("minecraft:oak", 800).distillations());
 
-        var type = register("cooking", "distillation", "aging");
+        var type = register("distillation", "aging");
         var encoded = DrinkType.CODEC.encodeStart(JsonOps.INSTANCE, type).getOrThrow();
         assertEquals(type.brewingOrder(), DrinkType.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow().brewingOrder());
     }
 
     @Test
     void generatedSamplesAreFinishedButYoungDrinksAreNot() {
-        for (var steps : List.of(List.of("cooking", "distillation", "aging"), List.of("cooking", "aging", "distillation"))) {
+        for (var steps : List.of(List.of("distillation", "aging"), List.of("aging", "distillation"))) {
             var type = register(steps.toArray(String[]::new));
             var sample = DrinkUtils.createFinishedDrink(DRINK, 8);
             assertTrue(type.isFinished(sample));
@@ -299,7 +299,7 @@ class BrewingOrderTest {
 
     @Test
     void orderedDrinksStillFailWhenOveraged() {
-        register("cooking", "distillation", "aging");
+        register("distillation", "aging");
         var json = DrinkType.CODEC.encodeStart(JsonOps.INSTANCE, BreweryInit.DRINK_TYPES.get(DRINK)).getOrThrow().getAsJsonObject();
         json.addProperty("base_quality_value", "smooth_value_seconds(1, 1, 1, age) * 10");
         BreweryInit.addDrink(DRINK, DrinkType.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
@@ -313,7 +313,7 @@ class BrewingOrderTest {
 
     @Test
     void wildcardSamplesUseTheEffectiveBarrelRevealTime() {
-        register("cooking", "distillation", "aging");
+        register("distillation", "aging");
         var json = DrinkType.CODEC.encodeStart(JsonOps.INSTANCE, BreweryInit.DRINK_TYPES.get(DRINK)).getOrThrow().getAsJsonObject();
         json.add("barrel_definitions", JsonParser.parseString("""
                 [{"type":"*","quality_value":"quality","reveal_time":10},

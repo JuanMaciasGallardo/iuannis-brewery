@@ -245,12 +245,13 @@ public class BookOfBreweryItem extends Item implements PolymerItem {
 
         type.brewingOrder().ifPresent(steps -> {
             list.add(Component.translatable("text.brewery.brewing_order").withStyle(ChatFormatting.BOLD));
+            list.add(Component.literal("1. ").append(Component.translatable("text.brewery.step.cooking")));
             for (int i = 0; i < steps.size(); i++) {
                 var step = steps.get(i);
                 var text = step == BrewingStep.DISTILLATION
                         ? Component.translatable("text.brewery.distillation_runs", type.distillationRuns())
                         : Component.translatable("text.brewery.step." + step.id());
-                list.add(Component.literal((i + 1) + ". ").append(text));
+                list.add(Component.literal((i + 2) + ". ").append(text));
             }
             list.add(Component.empty());
         });

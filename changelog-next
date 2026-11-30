@@ -6,6 +6,6 @@
 - Fixed brews not validating their container.
 - Added an option for drinks to keep their maximum quality indefinitely while aging.
 - Fixed aged drinks being rejected when reinserted into the same barrel type.
-- Added optional per-recipe brewing order, with cooking first and configurable distillation/aging order.
+- Added optional per-recipe brewing order for post-cooking steps; cooking is implicit and distillation/aging can be reordered.
 - Barrels now preserve completed distillations and allow distilled brews to age until their reveal time.
 - Ordered brews remain unfinished until all required steps are complete, and show their order in the recipe book and Polydex.

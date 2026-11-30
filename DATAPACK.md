@@ -70,9 +70,9 @@ Currently supported types of barrels: oak, spruce, birch, dark_oak, pale_oak, ac
   "required_heat_source": {/* LIST of BLOCK IDS */},
   // Required number of distillation runs
   "distillation_runs": {/* NUMBER */},
-  // Optional ordered steps. Cooking must always be first; include only steps this recipe requires.
+  // Optional order for post-cooking steps. Cooking is always first and must not be listed.
   // Omit this field to keep the legacy brewing flow.
-  "brewing_order": ["cooking", "distillation", "aging"],
+  "brewing_order": ["distillation", "aging"],
   // Quality multiplier added used for drink. has "age" parameter.
   "cooking_quality_multiplier": {/* EXPRESSION */},
   // Base quality function. Should have value of "10", if drink doesn't use barrel. Has "age" parameter
@@ -114,15 +114,15 @@ Currently supported types of barrels: oak, spruce, birch, dark_oak, pale_oak, ac
 
 ### Brewing order
 
-Version 4 recipes can optionally declare `brewing_order` to control whether distillation
-comes before or after barrel aging. Cooking always happens first in the cauldron.
+Version 4 recipes can optionally declare `brewing_order` to control the order of the
+post-cooking steps. Cooking always happens first in the cauldron and is implicit.
 
 For example, a brandy distilled twice before aging uses:
 
 ```json
 {
   "distillation_runs": 2,
-  "brewing_order": ["cooking", "distillation", "aging"]
+  "brewing_order": ["distillation", "aging"]
 }
 ```
 
@@ -130,14 +130,15 @@ To age a brew before distilling it, use:
 
 ```json
 {
-  "brewing_order": ["cooking", "aging", "distillation"]
+  "brewing_order": ["aging", "distillation"]
 }
 ```
 
-- The list must begin with `cooking`, and each step may appear only once.
+- List only post-cooking steps; do not include `cooking`.
 - Include `distillation` exactly when `distillation_runs` is greater than zero.
 - Include `aging` exactly when `barrel_definitions` is not empty.
-- Recipes can also use `["cooking"]`, `["cooking", "distillation"]` or `["cooking", "aging"]`.
+- Recipes with one post-cooking step can use `["distillation"]` or `["aging"]`.
+- Omit the property when the recipe has no post-cooking steps.
 - Unknown, repeated, missing or incompatible steps make the recipe invalid when loaded.
 
 The brewing stand and barrel reject brews whose preceding step is unfinished, including
@@ -151,8 +152,8 @@ and the brew has a valid quality. Quality continues to follow the recipe's age e
 An identified distilled brew stays unfinished until its required aging is complete, and
 cannot be used as a finished drink ingredient before then.
 
-The Book of Brewery shows the declared order and number of distillation runs. Polydex
-also displays distillation and aging in that order.
+The Book of Brewery shows cooking first, followed by the declared order and number of
+distillation runs. Polydex also displays distillation and aging in that order.
 
 If `brewing_order` is absent, existing recipes keep the legacy flow: cooking, aging if
 required, then distillation if required. Formats 1–3 keep their existing behavior. The

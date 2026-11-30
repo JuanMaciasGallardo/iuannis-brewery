@@ -217,8 +217,8 @@ public record DrinkType(Looks looks,
             return DataResult.success(this);
         }
         var steps = this.brewingOrder.get();
-        if (steps.isEmpty() || steps.getFirst() != BrewingStep.COOKING) {
-            return DataResult.error(() -> "brewing_order must start with cooking");
+        if (steps.isEmpty()) {
+            return DataResult.error(() -> "brewing_order must contain at least one post-cooking step");
         }
         if (steps.stream().distinct().count() != steps.size()) {
             return DataResult.error(() -> "brewing_order cannot repeat steps");
@@ -255,7 +255,6 @@ public record DrinkType(Looks looks,
         // A brew cannot go back to an earlier step once a later step has started.
         for (int i = index + 1; i < steps.size(); i++) {
             if (switch (steps.get(i)) {
-                case COOKING -> false;
                 case DISTILLATION -> data.distillations() > 0;
                 case AGING -> !data.barrelType().isEmpty();
             }) {
@@ -267,8 +266,6 @@ public record DrinkType(Looks looks,
 
     private boolean hasCompletedStep(BrewingStep step, BrewData data) {
         return switch (step) {
-            // Brewing steps only receive bottled mixtures, after cooking in the cauldron.
-            case COOKING -> true;
             case DISTILLATION -> data.distillations() >= this.distillationRuns;
             case AGING -> this.hasCompletedAging(data);
         };

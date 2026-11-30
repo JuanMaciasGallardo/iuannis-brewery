@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 
 public enum BrewingStep {
-    COOKING("cooking"),
     DISTILLATION("distillation"),
     AGING("aging");
 
