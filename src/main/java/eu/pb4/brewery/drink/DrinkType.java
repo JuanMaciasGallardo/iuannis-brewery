@@ -5,6 +5,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import eu.pb4.brewery.other.BrewUtils;
 import eu.pb4.brewery.other.FloatSelector;
 import eu.pb4.brewery.other.WrappedText;
+import eu.pb4.brewery.item.BrewComponents;
+import eu.pb4.brewery.item.comp.BrewData;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponentMap;
@@ -43,8 +45,17 @@ public record DrinkType(Looks looks,
                         WrappedExpression alcoholicValue, List<ConsumptionEffect> consumptionEffects,
                         WrappedExpression cookingQualityMult, List<BrewIngredient> ingredients, int distillationRuns,
                         List<ConsumptionEffect> unfinishedEffects, Optional<DrinkInfo> info, boolean showQuality,
-                        Optional<HolderSet<Block>> heatSource) {
-    public static MapCodec<DrinkType> CODEC_V4 = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                        Optional<HolderSet<Block>> heatSource, Optional<List<BrewingStep>> brewingOrder) {
+    public DrinkType(Looks looks, Ingredient requiredContainer, List<BarrelInfo> barrelInfo, WrappedExpression baseQuality,
+                     WrappedExpression drinkingTime, WrappedExpression alcoholicValue, List<ConsumptionEffect> consumptionEffects,
+                     WrappedExpression cookingQualityMult, List<BrewIngredient> ingredients, int distillationRuns,
+                     List<ConsumptionEffect> unfinishedEffects, Optional<DrinkInfo> info, boolean showQuality,
+                     Optional<HolderSet<Block>> heatSource) {
+        this(looks, requiredContainer, barrelInfo, baseQuality, drinkingTime, alcoholicValue, consumptionEffects,
+                cookingQualityMult, ingredients, distillationRuns, unfinishedEffects, info, showQuality, heatSource, Optional.empty());
+    }
+
+    public static MapCodec<DrinkType> CODEC_V4 = RecordCodecBuilder.<DrinkType>mapCodec(instance -> instance.group(
             RecordCodecBuilder.<Looks>mapCodec(instance2 -> instance2.group(
                     FloatSelector.createQualityCodec(WrappedText.CODEC, null).fieldOf("name").forGetter(Looks::nameSelector),
                     FloatSelector.createQualityCodec(TextColor.CODEC, null).fieldOf("color").forGetter(Looks::colorSelector),
@@ -66,8 +77,9 @@ public record DrinkType(Looks looks,
             Codec.list(ConsumptionEffect.CODEC).optionalFieldOf("unfinished_brew_effects", new ArrayList<>()).forGetter(DrinkType::unfinishedEffects),
             DrinkInfo.CODEC.optionalFieldOf("book_information").forGetter(DrinkType::info),
             Codec.BOOL.optionalFieldOf("show_quality", true).forGetter(DrinkType::showQuality),
-            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource)
-    ).apply(instance, DrinkType::new));
+            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource),
+            BrewingStep.CODEC.listOf().optionalFieldOf("brewing_order").forGetter(DrinkType::brewingOrder)
+    ).apply(instance, DrinkType::new)).validate(DrinkType::validateBrewingOrder);
     public static MapCodec<DrinkType> CODEC_V3 = RecordCodecBuilder.mapCodec(instance -> instance.group(
             RecordCodecBuilder.<Looks>mapCodec(instance2 -> instance2.group(
                     FloatSelector.createSingularCodec(WrappedText.CODEC).fieldOf("name").forGetter(Looks::nameSelector),
@@ -90,7 +102,8 @@ public record DrinkType(Looks looks,
             Codec.list(ConsumptionEffect.CODEC).optionalFieldOf("unfinished_brew_effects", new ArrayList<>()).forGetter(DrinkType::unfinishedEffects),
             DrinkInfo.CODEC.optionalFieldOf("book_information").forGetter(DrinkType::info),
             Codec.BOOL.optionalFieldOf("show_quality", true).forGetter(DrinkType::showQuality),
-            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource)
+            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource),
+            MapCodec.unit(Optional.<List<BrewingStep>>empty()).forGetter(DrinkType::brewingOrder)
     ).apply(instance, DrinkType::new));
 
     public static MapCodec<DrinkType> CODEC_V2 = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -115,7 +128,8 @@ public record DrinkType(Looks looks,
             Codec.list(ConsumptionEffect.CODEC).optionalFieldOf("unfinished_brew_effects", new ArrayList<>()).forGetter(DrinkType::unfinishedEffects),
             DrinkInfo.CODEC.optionalFieldOf("book_information").forGetter(DrinkType::info),
             Codec.BOOL.optionalFieldOf("show_quality", true).forGetter(DrinkType::showQuality),
-            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource)
+            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource),
+            MapCodec.unit(Optional.<List<BrewingStep>>empty()).forGetter(DrinkType::brewingOrder)
     ).apply(instance, DrinkType::new));
 
     public static MapCodec<DrinkType> CODEC_V1 = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -140,7 +154,8 @@ public record DrinkType(Looks looks,
             Codec.list(ConsumptionEffect.CODEC).optionalFieldOf("unfinished_brew_effects", new ArrayList<>()).forGetter(DrinkType::unfinishedEffects),
             DrinkInfo.CODEC.optionalFieldOf("book_information").forGetter(DrinkType::info),
             Codec.BOOL.optionalFieldOf("show_quality", true).forGetter(DrinkType::showQuality),
-            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource)
+            RegistryCodecs.holderSet(Registries.BLOCK).optionalFieldOf("required_heat_source").forGetter(DrinkType::heatSource),
+            MapCodec.unit(Optional.<List<BrewingStep>>empty()).forGetter(DrinkType::brewingOrder)
     ).apply(instance, DrinkType::new));
     public static final Codec<DrinkType> CODEC = new MapCodec.MapCodecCodec<>(new MapCodec<>() {
         @Override
@@ -194,9 +209,70 @@ public record DrinkType(Looks looks,
                 Ingredient.of(Items.GLASS_BOTTLE),
                 barrelInfo, WrappedExpression.create(quality, ExpressionUtil.AGE_KEY),
                 ExpressionUtil.DEFAULT_DRINKING_TIME,
-                WrappedExpression.createDefault(alcoholicValue), consumptionEffects, WrappedExpression.create(cookingTime, ExpressionUtil.AGE_KEY), ingredients, distillationRuns, unfinishedEffects, Optional.of(info), true, heatSource);
+                WrappedExpression.createDefault(alcoholicValue), consumptionEffects, WrappedExpression.create(cookingTime, ExpressionUtil.AGE_KEY), ingredients, distillationRuns, unfinishedEffects, Optional.of(info), true, heatSource, Optional.empty());
     }
 
+    private DataResult<DrinkType> validateBrewingOrder() {
+        if (this.brewingOrder.isEmpty()) {
+            return DataResult.success(this);
+        }
+        var steps = this.brewingOrder.get();
+        if (steps.isEmpty() || steps.getFirst() != BrewingStep.COOKING) {
+            return DataResult.error(() -> "brewing_order must start with cooking");
+        }
+        if (steps.stream().distinct().count() != steps.size()) {
+            return DataResult.error(() -> "brewing_order cannot repeat steps");
+        }
+        if (steps.contains(BrewingStep.DISTILLATION) != this.requireDistillation()) {
+            return DataResult.error(() -> "brewing_order must include distillation exactly when distillation_runs > 0");
+        }
+        if (steps.contains(BrewingStep.AGING) != !this.barrelInfo.isEmpty()) {
+            return DataResult.error(() -> "brewing_order must include aging exactly when barrel_definitions is not empty");
+        }
+        return DataResult.success(this);
+    }
+
+    public boolean hasCompletedAging(BrewData data) {
+        var barrelId = Identifier.tryParse(data.barrelType());
+        var barrel = barrelId != null ? this.getBarrelInfo(barrelId) : null;
+        return barrel != null && data.age() >= barrel.baseTime() * 20d && data.quality() >= 0;
+    }
+
+    public boolean canProcess(BrewingStep step, BrewData data) {
+        if (this.brewingOrder.isEmpty()) {
+            return true;
+        }
+        var steps = this.brewingOrder.get();
+        int index = steps.indexOf(step);
+        if (index == -1) {
+            return false;
+        }
+        for (int i = 0; i < index; i++) {
+            if (!this.hasCompletedStep(steps.get(i), data)) {
+                return false;
+            }
+        }
+        // A brew cannot go back to an earlier step once a later step has started.
+        for (int i = index + 1; i < steps.size(); i++) {
+            if (switch (steps.get(i)) {
+                case COOKING -> false;
+                case DISTILLATION -> data.distillations() > 0;
+                case AGING -> !data.barrelType().isEmpty();
+            }) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean hasCompletedStep(BrewingStep step, BrewData data) {
+        return switch (step) {
+            // Brewing steps only receive bottled mixtures, after cooking in the cauldron.
+            case COOKING -> true;
+            case DISTILLATION -> data.distillations() >= this.distillationRuns;
+            case AGING -> this.hasCompletedAging(data);
+        };
+    }
 
 
     public WrappedText name(ItemStack stack) {
@@ -244,6 +320,10 @@ public record DrinkType(Looks looks,
     }
 
     public boolean isFinished(ItemStack itemStack) {
+        if (this.brewingOrder.isPresent()) {
+            var data = itemStack.getOrDefault(BrewComponents.BREW_DATA, BrewData.DEFAULT);
+            return data.type().isPresent() && this.brewingOrder.get().stream().allMatch(step -> this.hasCompletedStep(step, data));
+        }
         return DrinkUtils.getAgeInSeconds(itemStack) >= 0 && (!this.requireDistillation() || DrinkUtils.getDistillationStatus(itemStack));
     }
 

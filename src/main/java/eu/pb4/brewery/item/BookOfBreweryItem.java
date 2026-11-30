@@ -3,6 +3,7 @@ package eu.pb4.brewery.item;
 import eu.pb4.brewery.BreweryInit;
 import eu.pb4.brewery.GenericModInfo;
 import eu.pb4.brewery.drink.DrinkType;
+import eu.pb4.brewery.drink.BrewingStep;
 import eu.pb4.brewery.other.BrewUtils;
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.sgui.api.elements.BookElementBuilder;
@@ -241,6 +242,18 @@ public class BookOfBreweryItem extends Item implements PolymerItem {
             list.add(Component.translatable("polydex.brewery.require_distillation"));
             list.add(Component.empty());
         }
+
+        type.brewingOrder().ifPresent(steps -> {
+            list.add(Component.translatable("text.brewery.brewing_order").withStyle(ChatFormatting.BOLD));
+            for (int i = 0; i < steps.size(); i++) {
+                var step = steps.get(i);
+                var text = step == BrewingStep.DISTILLATION
+                        ? Component.translatable("text.brewery.distillation_runs", type.distillationRuns())
+                        : Component.translatable("text.brewery.step." + step.id());
+                list.add(Component.literal((i + 1) + ". ").append(text));
+            }
+            list.add(Component.empty());
+        });
 
         var x = new ArrayList<Component>();
         for (var t : list) {

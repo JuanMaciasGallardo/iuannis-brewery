@@ -22,4 +22,8 @@ public record BrewData(Optional<Identifier> type, double quality, String barrelT
     public BrewData withAge(double age) {
         return new BrewData(type, quality, barrelType, distillations, age);
     }
+
+    public BrewData withAging(String barrelType, double age) {
+        return new BrewData(type, quality, barrelType, distillations, age);
+    }
 }

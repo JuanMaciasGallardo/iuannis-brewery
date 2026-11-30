@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Blocks;
 
 import static eu.pb4.brewery.BreweryInit.id;
 
@@ -42,7 +41,7 @@ public class BrewItems {
                 e.accept(BARREL_SPIGOT);
 
                 for (var entry : BreweryInit.DRINK_TYPES.entrySet()) {
-                    e.accept(DrinkUtils.createDrink(entry.getKey(), 0, 10, entry.getValue().distillationRuns(), Blocks.AIR));
+                    e.accept(DrinkUtils.createFinishedDrink(entry.getKey(), 10));
                 }
 
                 if (BreweryInit.IS_DEV) {

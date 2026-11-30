@@ -45,6 +45,11 @@
   "text.brewery.mc_days": "%s MC day(s)",
   "text.brewery.and": "and",
   "text.brewery.age": "Age: %s",
+  "text.brewery.brewing_order": "Brewing order:",
+  "text.brewery.step.cooking": "Cooking",
+  "text.brewery.step.distillation": "Distillation",
+  "text.brewery.distillation_runs": "Distillation (%s runs)",
+  "text.brewery.step.aging": "Aging",
   "text.brewery.stats": "%s Stats: Alcohol: %s, Quality: %s",
 
   "death.attack.brewery.alcohol_poisoning": "%s was killed by alcohol poisoning",

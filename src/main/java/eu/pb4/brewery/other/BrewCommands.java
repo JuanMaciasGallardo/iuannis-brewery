@@ -176,11 +176,13 @@ public class BrewCommands {
         }
 
         int age;
+        boolean defaultAge = false;
 
         try {
             age = (int) (DoubleArgumentType.getDouble(context, "age") * 20);
         } catch (Throwable e) {
             age = 0;
+            defaultAge = true;
         }
 
         int distillated;
@@ -191,7 +193,8 @@ public class BrewCommands {
             distillated = type.distillationRuns();
         }
 
-        context.getSource().getPlayerOrException().addItem(DrinkUtils.createDrink(id, age, quality, distillated, Blocks.AIR));
+        context.getSource().getPlayerOrException().addItem(defaultAge ? DrinkUtils.createFinishedDrink(id, quality)
+                : DrinkUtils.createDrink(id, age, quality, distillated, Blocks.AIR));
 
         return 1;
     }

@@ -7,6 +7,7 @@ import eu.pb4.brewery.block.BrewBarrelPartBlock;
 import eu.pb4.brewery.block.BrewBlocks;
 import eu.pb4.brewery.drink.DrinkType;
 import eu.pb4.brewery.drink.DrinkUtils;
+import eu.pb4.brewery.drink.BrewingStep;
 import eu.pb4.brewery.drink.ExpressionUtil;
 import eu.pb4.brewery.item.BrewComponents;
 import eu.pb4.brewery.item.BrewItems;
@@ -22,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -127,7 +129,11 @@ public final class BrewBarrelSpigotBlockEntity extends RandomizableContainerBloc
             var stack = this.getItem(i);
             if (!stack.isEmpty()) {
                 if (stack.is(BrewItems.INGREDIENT_MIXTURE) || stack.is(BrewItems.DRINK_ITEM)) {
-                    var age = DrinkUtils.getAgeInTicks(stack, 0) + l;
+                    if (!DrinkUtils.canAge(stack, this.material.type())) {
+                        continue;
+                    }
+                    var oldData = stack.getOrDefault(BrewComponents.BREW_DATA, BrewData.DEFAULT);
+                    var age = oldData.age() + l;
                     var ageSec = age / 20d;
 
                     var oldType = DrinkUtils.getType(stack);
@@ -137,16 +143,19 @@ public final class BrewBarrelSpigotBlockEntity extends RandomizableContainerBloc
                     }
 
                     var ingredients = IngredientMixtureItem.getIngredients(stack);
-                    var types = DrinkUtils.findTypes(ingredients, this.material.type(), DrinkUtils.getHeatSource(stack), DrinkUtils.getContainer(stack));
+                    // Once an ordered recipe is identified, later steps must keep that recipe.
+                    var types = oldType != null && oldType.brewingOrder().isPresent() ? List.of(oldType)
+                            : DrinkUtils.findTypes(ingredients, this.material.type(), DrinkUtils.getHeatSource(stack), DrinkUtils.getContainer(stack));
 
                     if (types.isEmpty() && oldType == null) {
                         this.setItem(i, stack.transmuteCopy(BrewItems.FAILED_DRINK_ITEM, stack.getCount()));
                     } else {
                         double quality = -1;
                         DrinkType match = null;
-                        //boolean isMatchGeneric = true;
-
                         for (var type : types) {
+                            if (!type.canProcess(BrewingStep.AGING, oldData)) {
+                                continue;
+                            }
                             var barrelInfo = type.getBarrelInfo(this.material.type());
                             if (barrelInfo != null && ageSec >= barrelInfo.baseTime()) {
                                 var newAge = ageSec - barrelInfo.baseTime();
@@ -163,19 +172,21 @@ public final class BrewBarrelSpigotBlockEntity extends RandomizableContainerBloc
                             }
                         }
                         if (match == null && oldType != null) {
-                            match = oldType;
-
+                            var barrelInfo = oldType.getBarrelInfo(this.material.type());
+                            if (barrelInfo == null || ageSec >= barrelInfo.baseTime()) {
+                                this.setItem(i, stack.transmuteCopy(BrewItems.FAILED_DRINK_ITEM, stack.getCount()));
+                                continue;
+                            }
                         }
 
                         if (match == null) {
-                            stack.update(BrewComponents.BREW_DATA, BrewData.DEFAULT, x -> x.withAge(age));
+                            stack.set(BrewComponents.BREW_DATA, oldData.withAging(this.material.type().toString(), age));
+                            this.setChanged();
                         } else if (quality < 0) {
                             this.setItem(i, stack.transmuteCopy(BrewItems.FAILED_DRINK_ITEM, stack.getCount()));
                         } else {
                             if (stack.is(BrewItems.INGREDIENT_MIXTURE)) {
-                                var nStack = new ItemStack(BrewItems.DRINK_ITEM);
-                                nStack.set(BrewComponents.COOKING_DATA, stack.get(BrewComponents.COOKING_DATA));
-                                stack = nStack;
+                                stack = stack.transmuteCopy(BrewItems.DRINK_ITEM, stack.getCount());
                                 this.setItem(i, stack);
                             }
                             var barrelInfo = match.getBarrelInfo(this.material.type());
@@ -184,7 +195,9 @@ public final class BrewBarrelSpigotBlockEntity extends RandomizableContainerBloc
                                 var mult = match.cookingQualityMult().expression().setVariable("age", stack.getOrDefault(BrewComponents.COOKING_DATA, CookingData.DEFAULT).time() / 20).evaluate();
 
                                 if (quality * mult >= 0) {
-                                    stack.set(BrewComponents.BREW_DATA, new BrewData(Optional.of(BreweryInit.DRINK_TYPE_ID.get(match)), Math.min(quality * mult, 10), this.material.type().toString(), 0, age));
+                                    int distillations = oldType == match ? oldData.distillations() : 0;
+                                    stack.set(BrewComponents.BREW_DATA, new BrewData(Optional.of(BreweryInit.DRINK_TYPE_ID.get(match)), Math.min(quality * mult, 10), this.material.type().toString(), distillations, age));
+                                    this.setChanged();
                                 } else {
                                     this.setItem(i, stack.transmuteCopy(BrewItems.FAILED_DRINK_ITEM, stack.getCount()));
                                 }
@@ -283,15 +296,7 @@ public final class BrewBarrelSpigotBlockEntity extends RandomizableContainerBloc
     }
 
     public boolean canInsert(ItemStack stack) {
-        if (stack.is(BrewItems.DRINK_ITEM)) {
-
-            var type = DrinkUtils.getType(stack);
-            var barrelType = DrinkUtils.getBarrelType(stack);
-            return type != null && !type.barrelInfo().isEmpty() &&
-                    (barrelType.isEmpty() || barrelType.equals(this.material.type().toString()) || DrinkUtils.getAgeInTicks(stack) <= 0);
-        } else {
-            return stack.is(BrewItems.INGREDIENT_MIXTURE);
-        }
+        return DrinkUtils.canAge(stack, this.material.type());
     }
 
     @Override

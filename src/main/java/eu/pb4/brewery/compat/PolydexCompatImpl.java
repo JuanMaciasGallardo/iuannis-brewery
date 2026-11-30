@@ -4,6 +4,7 @@ import eu.pb4.brewery.BreweryInit;
 import eu.pb4.brewery.block.BrewBlocks;
 import eu.pb4.brewery.drink.DrinkType;
 import eu.pb4.brewery.drink.DrinkUtils;
+import eu.pb4.brewery.drink.BrewingStep;
 import eu.pb4.brewery.item.BrewItems;
 
 import eu.pb4.polydex.api.v1.recipe.*;
@@ -20,7 +21,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
-import net.minecraft.world.level.block.Blocks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -116,7 +116,7 @@ public class PolydexCompatImpl {
 
         @Override
         public ItemStack entryIcon(@Nullable PolydexEntry polydexEntry, ServerPlayer serverPlayerEntity) {
-            return DrinkUtils.createDrink(this.typeId, 0, 10, this.type.distillationRuns(), Blocks.AIR);
+            return DrinkUtils.createFinishedDrink(this.typeId, 10);
         }
 
         @Override
@@ -140,7 +140,13 @@ public class PolydexCompatImpl {
             }
 
             int key = 2;
-            layer.setOutput(4, 3, DrinkUtils.createDrink(this.typeId, 0, 10, this.type.distillationRuns(), Blocks.AIR));
+            layer.setOutput(4, 3, DrinkUtils.createFinishedDrink(this.typeId, 10));
+
+            boolean distillationFirst = type.brewingOrder().map(steps -> steps.contains(BrewingStep.DISTILLATION)
+                    && steps.indexOf(BrewingStep.DISTILLATION) < steps.indexOf(BrewingStep.AGING)).orElse(false);
+            if (distillationFirst) {
+                layer.set(key++, 4, REQUIRE_DISTILLATION);
+            }
 
             if (!type.barrelInfo().isEmpty()) {
                 ItemStack[] element;
@@ -180,7 +186,7 @@ public class PolydexCompatImpl {
                 layer.set(key++, 4, element);
             }
 
-            if (type.requireDistillation()) {
+            if (type.requireDistillation() && !distillationFirst) {
                 layer.set(key++, 4, REQUIRE_DISTILLATION);
             }
         }

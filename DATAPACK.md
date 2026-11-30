@@ -70,6 +70,9 @@ Currently supported types of barrels: oak, spruce, birch, dark_oak, pale_oak, ac
   "required_heat_source": {/* LIST of BLOCK IDS */},
   // Required number of distillation runs
   "distillation_runs": {/* NUMBER */},
+  // Optional ordered steps. Cooking must always be first; include only steps this recipe requires.
+  // Omit this field to keep the legacy brewing flow.
+  "brewing_order": ["cooking", "distillation", "aging"],
   // Quality multiplier added used for drink. has "age" parameter.
   "cooking_quality_multiplier": {/* EXPRESSION */},
   // Base quality function. Should have value of "10", if drink doesn't use barrel. Has "age" parameter
@@ -108,6 +111,60 @@ Currently supported types of barrels: oak, spruce, birch, dark_oak, pale_oak, ac
   }
 }
 ```
+
+### Brewing order
+
+Version 4 recipes can optionally declare `brewing_order` to control whether distillation
+comes before or after barrel aging. Cooking always happens first in the cauldron.
+
+For example, a brandy distilled twice before aging uses:
+
+```json
+{
+  "distillation_runs": 2,
+  "brewing_order": ["cooking", "distillation", "aging"]
+}
+```
+
+To age a brew before distilling it, use:
+
+```json
+{
+  "brewing_order": ["cooking", "aging", "distillation"]
+}
+```
+
+- The list must begin with `cooking`, and each step may appear only once.
+- Include `distillation` exactly when `distillation_runs` is greater than zero.
+- Include `aging` exactly when `barrel_definitions` is not empty.
+- Recipes can also use `["cooking"]`, `["cooking", "distillation"]` or `["cooking", "aging"]`.
+- Unknown, repeated, missing or incompatible steps make the recipe invalid when loaded.
+
+The brewing stand and barrel reject brews whose preceding step is unfinished, including
+insertion through hoppers. A brew cannot return to an earlier step once a later step has
+started. If aging is the last step, it can continue aging and can be reinserted into the
+same barrel type without losing its distillations.
+
+For this ordering, aging is complete once the matching barrel's `reveal_time` has elapsed
+and the brew has a valid quality. Quality continues to follow the recipe's age expressions;
+`book_information.best_barrel_age` remains a recommendation, not a required duration.
+An identified distilled brew stays unfinished until its required aging is complete, and
+cannot be used as a finished drink ingredient before then.
+
+The Book of Brewery shows the declared order and number of distillation runs. Polydex
+also displays distillation and aging in that order.
+
+If `brewing_order` is absent, existing recipes keep the legacy flow: cooking, aging if
+required, then distillation if required. Formats 1–3 keep their existing behavior. The
+barrel now preserves completed distillations when updating the same drink in either mode.
+Progress uses the existing saved age, barrel type and distillation count, so existing
+bottles need no data migration. If you add an explicit order to an existing recipe, those
+values determine which steps are already complete.
+
+Creative inventory samples, Polydex outputs and `/brewery create` without an explicit
+age generate finished drinks, using the first barrel definition for ordered recipes
+(oak for `"*"`). With an explicit age, the command uses that age and the same barrel
+choice; a drink below the required reveal time remains unfinished.
 
 ### The VISUALS format:
 ```json5
